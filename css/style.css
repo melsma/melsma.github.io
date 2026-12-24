@@ -1,0 +1,520 @@
+/* ------------------------------------------------------------------ */
+/* Fonts                                                                */
+/* Your live site runs on "Neue Haas Grotesk" (commercial). Drop the    */
+/* .woff2 files into fonts/ and uncomment, or use the fallback stack.   */
+/* ------------------------------------------------------------------ */
+/*
+@font-face {
+  font-family: "Neue Haas Grotesk";
+  src: url("../fonts/NeueHaasGroteskText-Regular.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Neue Haas Grotesk";
+  src: url("../fonts/NeueHaasGroteskText-Medium.woff") format("woff");
+  font-weight: 500;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Neue Haas Grotesk";
+  src: url("../fonts/NeueHaasGroteskText-Bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+}
+*/
+
+:root {
+  --bg: #000000;
+  --fg: #ffffff;
+  --margin: 2.4rem;               /* page margin; also used above gallery & footer */
+  --gutter: 1.2rem;               /* gap between gallery items / rows */
+  --radius: 2rem;                 /* rounded corners for buttons + gallery items */
+  --pill-border: 0.55rem;         /* thicker outline for pills */
+  --pill-pad-y: 1.45rem;          /* vertical padding — optically centers the label */
+  --pill-gap: var(--pill-border); /* space between pills = stroke width */
+  --row-target: 40vh;             /* target row height; JS fills width to match */
+  --font: "Neue Haas Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Hide the native cursor on devices with a mouse (custom cursor takes over) */
+@media (hover: hover) and (pointer: fine) {
+  body, a, .work { cursor: none; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Custom cursor                                                        */
+/* ------------------------------------------------------------------ */
+#cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;        /* centre the circle on the pointer */
+  border-radius: 50%;
+  background: magenta;
+  pointer-events: none;
+  z-index: 9999;
+  mix-blend-mode: difference;      /* inverts whatever sits underneath */
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  will-change: transform;
+}
+
+@media (hover: none) {
+  #cursor { display: none; }
+}
+
+/* Bounce scale-in when the circle pops back in after the words fold.
+   JS positions the circle with the individual `translate` property, which
+   composes *outside* this `scale` animation — so the bounce only ever
+   scales the circle around its own centre, never its position. */
+#cursor.pop {
+  animation: cursor-pop 0.5s ease;
+}
+
+/* Multi-step damped bounce — extra keyframes keep each segment short so the
+   easing between steps stays gentle and soft to the eye. */
+@keyframes cursor-pop {
+  0%   { scale: 0; }
+  22%  { scale: 1.3; }
+  40%  { scale: 0.92; }
+  58%  { scale: 1.1; }
+  76%  { scale: 0.97; }
+  90%  { scale: 1.02; }
+  100% { scale: 1; }
+}
+
+/* Words cursor: "check" / "me" / "out" — three images, each centred on its
+   own point around the pointer (JS offsets them). Each word trails with its
+   own delay, so they scatter while the pointer moves and settle back into a
+   line when it stops. The artwork carries its own magenta fill so difference
+   blending inverts it like the circle. */
+#word-cursor {
+  pointer-events: none;
+}
+
+.cursor-word {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 200px;
+  height: 60px;
+  margin: -30px 0 0 -100px;       /* shared origin sits on the word's point */
+  pointer-events: none;
+  mix-blend-mode: difference;
+  z-index: 9999;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  will-change: transform;
+}
+
+/* On a work cell: swap the circle for the words */
+body.cursor-words #cursor {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body.cursor-words .cursor-word {
+    display: block;
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Page layout — always fills the screen width, with a small margin    */
+/* ------------------------------------------------------------------ */
+.content {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  padding: var(--margin) var(--margin) 4rem;  /* small margin incl. top, above menu */
+  display: flex;
+  flex-direction: column;
+}
+
+/* ------------------------------------------------------------------ */
+/* Pills — the one shared button style (menu, links, footer)           */
+/* ------------------------------------------------------------------ */
+.pill {
+  display: inline-flex;            /* flex centers the label optically */
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-weight: 700;
+  font-size: clamp(1.6rem, 4vw, 3.2rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--fg);
+  text-decoration: none;
+  border: var(--pill-border) solid rgba(255, 255, 255, 0.9);
+  border-radius: var(--radius);
+  /* asymmetric padding: slightly less on top so the label sits optically
+     centered (line boxes center perfectly, but glyph ink with descenders
+     renders a touch low) */
+  padding: calc(var(--pill-pad-y) - 0.18em) 1.6rem var(--pill-pad-y);
+  transition: filter 0.3s ease;
+}
+
+.pill:hover {
+  filter: blur(5px);
+}
+
+.pill.active {
+  color: #1d1d1d;
+  background: #ffffff;
+  border-color: #ffffff;
+}
+
+.pill.active:hover {
+  filter: none;
+}
+
+/* Scattered button: a pill placed inside the gallery keeps its natural
+   size. It stacks above or below the work cell it sits in front of,
+   and the cell shrinks so the column adds up to the row height. */
+.gallery .pill {
+  flex: 0 0 auto;
+  align-self: center;
+}
+
+/* One column: scattered buttons + their work cell. JS sets the cell
+   size; the gap here matches the gutter reserved in the layout math. */
+.gallery-cell {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter);
+  align-items: flex-start;
+}
+
+.gallery-cell .pill {
+  align-self: flex-start;   /* line up with the cell's edge, not centered */
+  max-width: 100%;
+}
+
+/* ------------------------------------------------------------------ */
+/* Menu                                                                 */
+/* ------------------------------------------------------------------ */
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gutter) var(--pill-gap);  /* horizontal gap between pills */
+  margin-bottom: var(--margin);
+}
+
+/* ------------------------------------------------------------------ */
+/* Fluid gallery                                                        */
+/* JS lays items out in rows: same height per row, each row fills the  */
+/* full width of the gallery. Items keep their natural aspect ratio.   */
+/* ------------------------------------------------------------------ */
+.gallery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter);
+  width: 100%;
+}
+
+/* Rows are built by JS: items share one height, widths set so the row
+   fills exactly 100% of the gallery width. */
+.gallery-row {
+  display: flex;
+  gap: var(--gutter);
+  width: 100%;
+}
+
+.work {
+  flex: 0 0 auto;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+.work img,
+.work video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;                 /* override any global img max-width */
+  object-fit: cover;
+}
+
+/* ------------------------------------------------------------------ */
+/* Footer                                                               */
+/* ------------------------------------------------------------------ */
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;             /* everything centered */
+  gap: var(--pill-gap);
+  margin-top: var(--margin);
+  padding-bottom: 2rem;
+}
+
+.copyright {
+  margin: 0;
+  margin-top: var(--pill-pad-y);   /* extra space above the copyright */
+  font-size: clamp(1.6rem, 4vw, 3.2rem);  /* same size as the pills */
+  font-weight: 700;
+  color: #555555;                  /* dark grey */
+  text-align: center;
+}
+
+.footer-row {
+  display: flex;
+  justify-content: center;
+  gap: var(--pill-gap);
+}
+
+/* ------------------------------------------------------------------ */
+/* Project page                                                        */
+/* ------------------------------------------------------------------ */
+
+/* 16:9 screen: fills the page width, rounded like the gallery items */
+.screen {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  margin-bottom: var(--margin);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #1d1d1d;
+}
+
+.screen video,
+.screen img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Introduction text — same font size as the buttons */
+/* Empty break: extra breathing room between two blocks */
+.break {
+  height: calc(2 * var(--margin));
+}
+
+.intro {
+  margin: 0 0 var(--margin);
+  font-size: clamp(1.6rem, 4vw, 3.2rem);  /* same size as the pills */
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+/* Project footer: "other projects" heading + big pill + copyright,
+   all centered (the .footer base already centers everything). */
+.footer-heading {
+  margin: 0;
+  margin-bottom: var(--margin);
+  font-size: clamp(3.2rem, 8vw, 6.4rem);  /* same size as the intro */
+  font-weight: 700;
+  color: #555555;                  /* same grey as the copyright */
+  text-align: center;
+}
+
+/* Big pill — twice the size of the normal buttons: font, padding,
+   outline thickness and corner radius all doubled. Vertical padding is
+   tuned so the centre of the label's x-height lands on the button's
+   vertical centre (the descender of a 'p'/'j' is compensated for). */
+.pill-big {
+  font-size: clamp(3.2rem, 8vw, 6.4rem);
+  border-width: calc(2 * var(--pill-border));
+  border-radius: calc(2 * var(--radius));
+  padding: calc(2 * var(--pill-pad-y) - 0.14em) 3.2rem calc(2 * var(--pill-pad-y) + 0.14em);
+}
+
+/* Hover label on linked gallery blocks: sits dead-center over the media
+   (out of flow so the row-justifying layout never sees it) and blurs it.
+   Everything is scoped to .work-linked (set by JS on blocks with a real
+   page behind them), so unlinked blocks get no label and no blur. */
+.work {
+  position: relative;
+}
+
+.work-label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.work-linked img,
+.work-linked video {
+  transition: filter 0.3s ease;
+}
+
+.work-linked:hover .work-label {
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+
+.work-linked:not(:hover) .work-label {
+  transition: opacity 0.3s ease;
+}
+
+.work-linked:hover img,
+.work-linked:hover video {
+  filter: blur(14px);
+}
+
+/* Project-link pill (gallery hover label, project footer button):
+   regular pill size, brown fill + magenta text, no outline */
+.project-link {
+  background: #411d00;
+  border: none;
+  color: magenta;
+}
+
+/* The footer button keeps the magenta outline (regular pill thickness) */
+.project-footer .project-link {
+  border: var(--pill-border) solid magenta;
+}
+
+/* Bigger break above the copyright on the project page footer (2×) */
+.project-footer .copyright {
+  margin-top: calc(2 * var(--pill-pad-y));
+}
+
+/* ------------------------------------------------------------------ */
+/* Reveal on scroll                                                     */
+/* ------------------------------------------------------------------ */
+.reveal {
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.reveal.visible {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* About page — mirrors the placement on melsalings.com/about:         */
+/* centered bold intro, then two-column blocks with big entries on     */
+/* the right and small labels/entries in the left column.              */
+/* ------------------------------------------------------------------ */
+/* Full-height hero on the about page: nav on top, intro centered on screen */
+.about-hero {
+  /* shrink by the page margins so the intro lands dead-center on screen */
+  min-height: calc(100svh - 2 * var(--margin));
+  display: grid;
+  /* pull the next section up so a couple of lines peek above the fold */
+  margin-bottom: calc(-2 * var(--margin));
+}
+
+.about-hero > * {
+  grid-area: 1 / 1;   /* nav and intro share the same full-height cell */
+}
+
+.about-hero .menu {
+  align-self: start;
+}
+
+.about-hero .about-intro {
+  align-self: center;
+  margin: 0;
+}
+
+/* Fall back to normal flow on very short screens so text can't collide with the nav */
+@media (max-height: 640px) {
+  .about-hero {
+    display: block;
+    min-height: 0;
+  }
+  .about-hero .about-intro {
+    margin: calc(2.5 * var(--margin)) 0 calc(4 * var(--margin));
+  }
+}
+
+.about-intro {
+  margin: calc(2.5 * var(--margin)) 0 calc(4 * var(--margin));
+  font-size: clamp(1.75rem, 3.5vw, 3.4rem);   /* ~50px at 1440, like the original */
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+
+.about-section {
+  margin-bottom: calc(3 * var(--margin));
+}
+
+.about-duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 5%;
+  align-items: start;
+}
+
+.about-big {
+  margin: 0;
+  font-size: clamp(2.3rem, 4.63vw, 4.5rem);   /* ~67px at 1440, like the original */
+  font-weight: 700;
+  line-height: 0.85;
+  letter-spacing: -0.03em;
+}
+
+.about-small {
+  margin: 0;
+  font-size: clamp(0.85rem, 1.08vw, 1.2rem);  /* ~15.5px at 1440, like the original */
+  line-height: 1.2;
+}
+
+/* Date under a big entry, and breathing room between entries */
+.about-duo h2 + .about-small {
+  margin-top: 0.2em;
+}
+
+.about-entry {
+  margin-bottom: 1.6em;
+}
+
+.about-entry:last-child {
+  margin-bottom: 0;
+}
+
+/* List rows on the right: small gap between entries */
+.about-col > .about-small {
+  margin-bottom: 0.55em;
+}
+
+.about-col > .about-small:last-child {
+  margin-bottom: 0;
+}
+
+/* Stack the columns on narrow screens */
+@media (max-width: 700px) {
+  .about-duo {
+    grid-template-columns: 1fr;
+    row-gap: var(--margin);
+  }
+}
