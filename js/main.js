@@ -66,7 +66,13 @@
   let hoverTimer = null;
   document.addEventListener("mouseover", (e) => {
     const cell = e.target.closest(".work");
-    const on = Boolean(cell && isProjectLink(cell));
+    // The sound toggle isn't a navigation cue — hovering it keeps the
+    // circle cursor.
+    const on = Boolean(
+      cell &&
+      isProjectLink(cell) &&
+      !e.target.closest(".sound-pill")
+    );
     if (on) {
       if (hoverTimer) {
         clearTimeout(hoverTimer);
@@ -469,12 +475,107 @@
 /* ------------------------------------------------------------------ */
 /* Marks work blocks that link to a real project page so the CSS can    */
 /* scope the hover label + blur to exactly those blocks. href="#" and    */
-/* same-page anchors don't count.                                        */
+/* same-page anchors don't count. Blocks with a sound toggle are always */
+/* inert so the button never navigates.                                  */
+
+/* Shared qualification (used by both passes below): does this video
+   actually have a soundtrack? A video qualifies when it carries
+   data-soundable or a captions track, or when it was NOT explicitly
+   marked with the muted attribute (elements marked muted are silent
+   autoplay loops and get excluded). */
+function hasSoundtrack(video) {
+  if (video.hasAttribute("data-soundable")) return true;
+  if (video.querySelector('track[kind="captions"]')) return true;
+  return !(
+    video.hasAttribute("muted") ||
+    Array.from(video.querySelectorAll("source")).some((s) =>
+      s.hasAttribute("muted")
+    )
+  );
+}
+
 (function () {
   document.querySelectorAll("a.work").forEach((work) => {
     const href = work.getAttribute("href") || "";
+    const v = work.querySelector("video");
+    // Blocks with a sound toggle stay untouchable — no hover label, no
+    // navigation. The marking pass runs before the toggle is created,
+    // so we check the video's qualification directly.
+    if (v && hasSoundtrack(v)) return;
     if (href !== "" && href !== "#" && href.charAt(0) !== "#") {
       work.classList.add("work-linked");
+    }
+  });
+})();
+
+/* ------------------------------------------------------------------ */
+/* Sound toggle                                                         */
+/* ------------------------------------------------------------------ */
+/* A block qualifies when its video actually has a soundtrack:          */
+/* data-soundable, <video><track kind="captions">, or a source that     */
+/* wasn't explicitly marked mute. Qualifying videos start playing       */
+/* muted; the button unmutes — and unmuting one video mutes any others. */
+(function () {
+  const ICON_MUTED =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+  const ICON_UNMUTED =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.5 9.5 0 0 1 0 13"/></svg>';
+
+  const videos = Array.from(document.querySelectorAll("video"));
+  if (!videos.length) return;
+
+  const players = [];
+
+  videos.forEach(function (video) {
+    if (!hasSoundtrack(video)) return;
+
+    // Ensure playback exists; browsers only allow starting muted.
+    video.muted = true;
+    video.loop = video.loop || video.hasAttribute("loop");
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "sound-pill";
+    btn.setAttribute("aria-label", "Unmute sound");
+    btn.innerHTML =
+      '<span class="icon-muted">' + ICON_MUTED + "</span>" +
+      '<span class="icon-unmuted">' + ICON_UNMUTED + "</span>";
+
+    // Single source of truth for the button state; mirrors it onto
+    // the video, the icon swap (via class) and the aria-label.
+    function applySound(muted) {
+      video.muted = muted;
+      btn.classList.toggle("sound-on", !muted);
+      btn.setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
+    }
+
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const on = !btn.classList.contains("sound-on");
+      players.forEach(function (p) {
+        p.setSound(false);
+      });
+      applySound(!on);
+      if (on) {
+        const p = video.play();
+        if (p && p.catch) p.catch(function () {});
+      }
+    });
+
+    // The block the toggle lives in: the nearest .work element that is
+    // not the video itself — a video has no rendered children, so the
+    // pill was invisible/unstyled inside one.
+    let block = video.closest(".work:not(video)");
+    if (block) {
+      const wasAnchor = block.tagName === "A";
+      block.appendChild(btn);
+      // Blocks wrapped in an anchor become project links only when
+      // they have no sound toggle (see the marking pass above); sound
+      // blocks stay inert, so drop the href.
+      if (wasAnchor) block.removeAttribute("href");
+      btn.style.display = "inline-flex";
+      players.push({ setSound: applySound });
     }
   });
 })();

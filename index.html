@@ -36,6 +36,9 @@
       forced to a shared height and JS justifies each row to fill the full
       width of the gallery. Mixed image + video content is supported — for
       video use:  <video class="work" src="..." autoplay muted loop playsinline></video>
+      A video gets a mute/unmute button (top-left) when it has a
+      soundtrack, i.e. data-soundable is set or the source isn't marked
+      muted. Unmuting one video mutes any others that were on.
     -->
     <section class="gallery" id="gallery" aria-label="Selected work">
       <a class="work" href="#"><img src="assets/work-01.svg" alt="Work sample 01" /></a>

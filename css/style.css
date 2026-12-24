@@ -361,12 +361,12 @@ body.cursor-words #cursor {
   white-space: nowrap;
 }
 
-.work-linked img,
-.work-linked video {
+.work-linked:not(:has(.sound-pill)) img,
+.work-linked:not(:has(.sound-pill)) video {
   transition: filter 0.3s ease;
 }
 
-.work-linked:hover .work-label {
+.work-linked:not(:has(.sound-pill)):hover .work-label {
   opacity: 1;
   transition: opacity 0.3s ease;
 }
@@ -375,9 +375,54 @@ body.cursor-words #cursor {
   transition: opacity 0.3s ease;
 }
 
-.work-linked:hover img,
-.work-linked:hover video {
+/* Sound blocks carry a toggle, so they stay fully clickable and are
+   excluded from the hover blur/label treatment. */
+.work-linked:not(:has(.sound-pill)):hover img,
+.work-linked:not(:has(.sound-pill)):hover video {
   filter: blur(14px);
+}
+
+/* ------------------------------------------------------------------ */
+/* Sound toggle on blocks with sound                                   */
+/* ------------------------------------------------------------------ */
+/* Tiny pill (1/3 of the menu pills): white outline, no fill, with the
+   same difference blend mode as the cursor. Hidden by default — JS only
+   shows it on blocks that actually play video with a soundtrack. */
+.sound-pill {
+  position: absolute;
+  top: var(--pill-pad-y);
+  left: var(--pill-pad-y);
+  z-index: 2;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(2.4rem + var(--pill-border));
+  height: calc(2.4rem + var(--pill-border));
+  padding: 0;
+  border: var(--pill-border) solid rgba(255, 255, 255, 0.9);
+  border-radius: var(--radius);
+  background: none;
+  color: #ffffff;
+  mix-blend-mode: difference;       /* inverts whatever sits underneath */
+  cursor: none;                     /* the custom cursor takes over */
+}
+
+.sound-pill svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sound-pill .icon-unmuted {
+  display: none;
+}
+
+.sound-pill.sound-on .icon-muted {
+  display: none;
+}
+
+.sound-pill.sound-on .icon-unmuted {
+  display: block;
 }
 
 /* Project-link pill (gallery hover label, project footer button):
